@@ -6,7 +6,8 @@ import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { createMcpExpressApp } from '@modelcontextprotocol/sdk/server/express.js';
+import express from 'express';
+import { hostHeaderValidation } from '@modelcontextprotocol/sdk/server/middleware/hostHeaderValidation.js';
 import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from '@modelcontextprotocol/sdk/server/auth/router.js';
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js';
 import { createClient, DEFAULT_API_URL, VERSION } from '../src/client.js';
@@ -87,14 +88,19 @@ export function createApp({
   };
   const { provider, describeRequest, approve, deny } = createProvider({ key, consentUrl, checkApiKey, now });
 
-  const app = createMcpExpressApp({ host: '0.0.0.0', allowedHosts: allowedHosts || [base.hostname] });
+  const app = express();
   // One proxy in front (Render), so rate limits count the real visitor and not the proxy.
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
+  // The host's health check calls the machine directly, not by its public name, so it is answered
+  // before the Host check. It says nothing but 'up' and the version.
+  app.get('/healthz', (_req, res) => res.json({ ok: true, version: VERSION }));
+  // Everything else answers only to this server's own names; the body is not read for other hosts.
+  app.use(hostHeaderValidation(allowedHosts || [base.hostname]));
+  app.use(express.json());
 
   const limit = (max, windowMs) => (rateLimits ? rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false }) : (_req, _res, next) => next());
 
-  app.get('/healthz', (_req, res) => res.json({ ok: true, version: VERSION }));
   app.get('/', (_req, res) => res.redirect(302, 'https://url2pin.com/help'));
 
   // Sign-in endpoints and their discovery documents (register, authorize, token).

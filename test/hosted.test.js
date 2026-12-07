@@ -168,10 +168,12 @@ test('health, home, and unsupported methods', async () => {
     assert.equal((await fetch(`${s.base}/mcp`, { method: 'DELETE' })).status, 405);
     // fetch does not let a test set the Host header, so this one goes out by hand.
     const port = Number(new URL(s.base).port);
-    const wrongHost = await new Promise((resolve, reject) => {
-      http.get({ host: '127.0.0.1', port, path: '/healthz', headers: { Host: 'evil.example' } }, (r) => { r.resume(); resolve(r.statusCode); }).on('error', reject);
+    const byHost = (path) => new Promise((resolve, reject) => {
+      http.get({ host: '127.0.0.1', port, path, headers: { Host: 'evil.example' } }, (r) => { r.resume(); resolve(r.statusCode); }).on('error', reject);
     });
-    assert.equal(wrongHost, 403, 'a request for another host name is refused');
+    assert.equal(await byHost('/.well-known/oauth-authorization-server'), 403, 'a request for another host name is refused');
+    assert.equal(await byHost('/mcp'), 403);
+    assert.equal(await byHost('/healthz'), 200, 'the health check answers whatever name it is called by');
   } finally {
     await s.close();
   }

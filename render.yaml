@@ -1,0 +1,20 @@
+# Render setup for the hosted URL2Pin MCP server (hosted/). Used by Render's "Blueprint" option.
+# The npm package (src/) is not affected by this file.
+services:
+  - type: web
+    name: url2pin-mcp
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: node hosted/server.js
+    healthCheckPath: /healthz
+    autoDeploy: true
+    domains:
+      - mcp.url2pin.com
+    envVars:
+      - key: MCP_TOKEN_SECRET
+        generateValue: true
+      - key: PUBLIC_URL
+        value: https://mcp.url2pin.com
+      - key: NODE_VERSION
+        value: "22"

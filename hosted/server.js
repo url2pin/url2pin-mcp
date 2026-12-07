@@ -7,7 +7,8 @@
 //   CONSENT_URL        the approval page. Default https://url2pin.com/connect
 //   URL2PIN_API_URL    the URL2Pin API. Default: the live one
 //   ALLOWED_ORIGINS    comma-separated sites that may call /connect. Default: url2pin.com
-//   ALLOWED_HOSTS      comma-separated extra Host names to answer to (e.g. the Render address)
+//   ALLOWED_HOSTS      comma-separated extra Host names to answer to. On Render the service's own
+//                      onrender.com name (RENDER_EXTERNAL_HOSTNAME) is added by itself.
 
 import { createApp } from './app.js';
 import { MIN_SECRET_LENGTH } from './seal.js';
@@ -28,7 +29,7 @@ const app = createApp({
   consentUrl: env.CONSENT_URL || undefined,
   apiUrl: env.URL2PIN_API_URL || undefined,
   allowedOrigins: list(env.ALLOWED_ORIGINS).length ? list(env.ALLOWED_ORIGINS) : undefined,
-  allowedHosts: [new URL(publicUrl).hostname, ...list(env.ALLOWED_HOSTS)],
+  allowedHosts: [...new Set([new URL(publicUrl).hostname, ...list(env.RENDER_EXTERNAL_HOSTNAME), ...list(env.ALLOWED_HOSTS)])],
 });
 
 const port = Number(env.PORT) || 8787;
