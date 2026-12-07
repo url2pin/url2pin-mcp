@@ -73,7 +73,9 @@ export function createApp({
   apiUrl = DEFAULT_API_URL,
   allowedOrigins = ['https://url2pin.com', 'https://www.url2pin.com'],
   allowedHosts,
-  waitSeconds = 50,
+  // Shorter than the local server (50): over the internet a long silent request is the fragile part, so
+  // generate_pins answers within about half a minute and the assistant calls check_pins for the rest.
+  waitSeconds = 25,
   rateLimits = true,
   fetchImpl = globalThis.fetch,
   now,
