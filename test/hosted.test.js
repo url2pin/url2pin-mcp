@@ -384,7 +384,7 @@ test('token lifetimes: code 5 minutes, access 1 hour, refresh 180 days', async (
 
 /* ---------------------------------------------------------------- tools */
 
-test('a signed-in client sees the ten tools and each person reaches only their own account', async () => {
+test('a signed-in client sees the tools and each person reaches only their own account', async () => {
   const s = await start();
   try {
     const a = await tokensFor(s.base, { apiKey: GOOD_KEY });
@@ -393,7 +393,7 @@ test('a signed-in client sees the ten tools and each person reaches only their o
     const cb = await mcpClient(s.base, b.tokens.access_token);
 
     const tools = (await ca.listTools()).tools;
-    assert.equal(tools.length, 10);
+    assert.equal(tools.length, 8, 'the directory edition, see hosted-editions.test.js');
     for (const t of tools) {
       assert.ok(t.title, `${t.name} has a title`);
       assert.ok(t.annotations && (t.annotations.readOnlyHint === true || t.annotations.destructiveHint !== undefined), `${t.name} says whether it only reads or can change things`);

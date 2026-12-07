@@ -1,6 +1,7 @@
-// The hosted URL2Pin MCP server: the same ten tools as the npm package (src/tools.js), reachable over
-// HTTPS with sign-in, for assistants that cannot run a local server (Claude and ChatGPT on the web and
-// phone). server.js starts it; this file builds the app so tests can run it on any port.
+// The hosted URL2Pin MCP server: the tools of the npm package (src/tools.js), reachable over HTTPS with
+// sign-in, for assistants that cannot run a local server (Claude and ChatGPT on the web and phone).
+// Two editions at two addresses, see editions.js. server.js starts it; this file builds the app so
+// tests can run it on any port.
 
 import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
@@ -14,6 +15,10 @@ import { createClient, DEFAULT_API_URL, VERSION } from '../src/client.js';
 import { buildTools } from '../src/tools.js';
 import { deriveKey } from './seal.js';
 import { createProvider, SCOPE } from './provider.js';
+import { toolsForEdition, DIRECTORY_INSTRUCTIONS } from './editions.js';
+
+/** Where the edition with every tool lives (editions.js). */
+export const ALL_TOOLS_PATH = '/all/mcp';
 
 export const INSTRUCTIONS =
   'URL2Pin turns product and blog links into Pinterest pins and schedules them. ' +
@@ -36,9 +41,9 @@ export function hostedClient({ apiKey, apiUrl, fetchImpl }) {
   return { get: async (p) => fix(await inner.get(p)), post: async (p, b) => fix(await inner.post(p, b)) };
 }
 
-function buildMcpServer(client, waitSeconds) {
-  const server = new McpServer({ name: 'url2pin', version: VERSION }, { instructions: INSTRUCTIONS });
-  for (const t of buildTools(client, { waitSeconds })) {
+function buildMcpServer(client, waitSeconds, edition) {
+  const server = new McpServer({ name: 'url2pin', version: VERSION }, { instructions: edition === 'all' ? INSTRUCTIONS : DIRECTORY_INSTRUCTIONS });
+  for (const t of toolsForEdition(buildTools(client, { waitSeconds }), edition)) {
     server.registerTool(
       t.name,
       { title: t.title, description: t.description, inputSchema: t.inputSchema, annotations: t.annotations },
@@ -119,6 +124,18 @@ export function createApp({
     })
   );
 
+  // The second address needs its own "where do I sign in" document: a client checks that the document
+  // names the exact address it is connecting to. (mcpAuthRouter above publishes the one for /mcp.)
+  app.get(`/.well-known/oauth-protected-resource${ALL_TOOLS_PATH}`, cors(), (_req, res) => {
+    res.json({
+      resource: new URL(ALL_TOOLS_PATH, base).href,
+      authorization_servers: [base.href],
+      scopes_supported: [SCOPE],
+      resource_name: 'URL2Pin (all tools)',
+      resource_documentation: 'https://url2pin.com/help',
+    });
+  });
+
   // The approval page on url2pin.com talks to these three. Only that site may call them from a browser.
   const connectCors = cors({ origin: allowedOrigins, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type'] });
   app.options('/connect/{*any}', connectCors);
@@ -139,26 +156,33 @@ export function createApp({
     return res.status(out.error ? 410 : 200).json(out);
   });
 
-  // The MCP endpoint itself. Stateless: every request brings its token, so any instance can answer.
-  const bearer = requireBearerAuth({ verifier: provider, resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(mcpUrl) });
-  app.post('/mcp', limit(600, 15 * 60 * 1000), bearer, async (req, res) => {
-    const client = hostedClient({ apiKey: req.auth.extra.apiKey, apiUrl, fetchImpl });
-    const server = buildMcpServer(client, waitSeconds);
-    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
-    res.on('close', () => {
-      transport.close().catch(() => {});
-      server.close().catch(() => {});
-    });
-    try {
-      await server.connect(transport);
-      await transport.handleRequest(req, res, req.body);
-    } catch {
-      if (!res.headersSent) res.status(500).json({ jsonrpc: '2.0', error: { code: -32603, message: 'Internal error' }, id: null });
-    }
-  });
+  // The MCP endpoints themselves (see editions.js): /mcp is the directory edition, /all/mcp has every
+  // tool. Stateless: every request brings its token, so any instance can answer. The same sign-in
+  // serves both; what differs is only which tools are offered.
   const notAllowed = (_req, res) => res.status(405).set('Allow', 'POST').json({ jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed.' }, id: null });
-  app.get('/mcp', notAllowed);
-  app.delete('/mcp', notAllowed);
+  const mount = (path, edition) => {
+    const url = new URL(path, base);
+    const bearer = requireBearerAuth({ verifier: provider, resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(url) });
+    app.post(path, limit(600, 15 * 60 * 1000), bearer, async (req, res) => {
+      const client = hostedClient({ apiKey: req.auth.extra.apiKey, apiUrl, fetchImpl });
+      const server = buildMcpServer(client, waitSeconds, edition);
+      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+      res.on('close', () => {
+        transport.close().catch(() => {});
+        server.close().catch(() => {});
+      });
+      try {
+        await server.connect(transport);
+        await transport.handleRequest(req, res, req.body);
+      } catch {
+        if (!res.headersSent) res.status(500).json({ jsonrpc: '2.0', error: { code: -32603, message: 'Internal error' }, id: null });
+      }
+    });
+    app.get(path, notAllowed);
+    app.delete(path, notAllowed);
+  };
+  mount('/mcp', 'directory');
+  mount(ALL_TOOLS_PATH, 'all');
 
   return app;
 }
