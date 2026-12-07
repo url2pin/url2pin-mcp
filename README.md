@@ -70,7 +70,7 @@ Add to `.vscode/mcp.json`:
 
 | Tool | What it does |
 |---|---|
-| `generate_pins` | Makes 1 to 5 pins (default 4) from one link. About 2 minutes. Saved as drafts, nothing is posted. |
+| `generate_pins` | Makes 1 to 5 pins (default 4) from one link. About a minute per pin. Saved as drafts, nothing is posted. |
 | `check_pins` | Gets the finished pins if `generate_pins` was still working when it returned. |
 | `list_drafts` | Your newest draft pins, marked if already scheduled or posted. |
 | `list_boards` | Your connected Pinterest accounts and boards. |

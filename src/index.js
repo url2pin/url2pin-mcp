@@ -20,7 +20,7 @@ const server = new McpServer(
   {
     instructions:
       'URL2Pin turns product and blog links into Pinterest pins and schedules them. ' +
-      'Typical flow: generate_pins (about 2 minutes, use check_pins if it is still running), then schedule_pins. ' +
+      'Typical flow: generate_pins (about a minute per pin; call check_pins until the pins are ready), then schedule_pins. ' +
       'schedule_pins picks the best board for each pin by itself when no board_id is given (sure matches only), ' +
       'and creates one new board for pins that fit none (new_board_if_none: false turns that off). ' +
       'suggest_boards shows the picks without scheduling. Confirm the times with the person before schedule_pins.',

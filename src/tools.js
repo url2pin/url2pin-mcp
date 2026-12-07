@@ -88,7 +88,11 @@ export function buildTools(client, { sleep = (ms) => new Promise((r) => setTimeo
       if (status === 'failed') return bad(`Making the pins failed: ${s.json.error || 'no reason given'}.`);
       if (now() + POLL_MS > deadline) {
         return ok(
-          `Still making the pins (this usually takes about 2 minutes). Call check_pins with job_id "${jobId}" in about a minute.`
+          // Measured live 2026-12-07: 1 pin 40 to 60 seconds, 5 pins about 5.5 minutes. The old wording said
+          // "about 2 minutes", which would let an assistant give up on a 5-pin job that was simply not done.
+          `Still making the pins. This is normal: it takes about a minute per pin, so 5 pins can take 5 to 6 minutes. ` +
+            `Call check_pins with job_id "${jobId}" again, and keep checking until they are ready. ` +
+            'The pins are saved as drafts in URL2Pin either way, so nothing is lost if you stop.'
         );
       }
       await sleep(POLL_MS);
@@ -102,7 +106,7 @@ export function buildTools(client, { sleep = (ms) => new Promise((r) => setTimeo
       description:
         'Turns one product or blog link (Amazon, Etsy, Shopify, any store or blog post) into Pinterest pins with AI images, titles and descriptions. ' +
         'The pins keep the exact link, so an affiliate tag stays on. Uses the account\'s monthly pin allowance (one per pin). ' +
-        'Takes about 2 minutes: if it is not done when this returns, call check_pins with the job_id. Pins are saved as drafts; nothing is posted.',
+        'Takes about a minute per pin (4 pins: about 4 minutes): if it is not done when this returns, call check_pins with the job_id, as many times as needed. Pins are saved as drafts; nothing is posted.',
       inputSchema: {
         url: z.string().describe('The full link the pins should point to, e.g. https://www.amazon.com/dp/B0... or a blog post URL.'),
         count: z.number().int().min(1).max(5).optional().describe('How many pins to make, 1 to 5. Default 4.'),

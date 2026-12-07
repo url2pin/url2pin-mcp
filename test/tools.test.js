@@ -293,3 +293,19 @@ test('the client sends the key header and turns a network error into a result, n
   assert.equal(r2.ok, false);
   assert.equal(r2.json.code, 'network');
 });
+
+test('a job that is not finished says it is normal, how long pins really take, and to keep checking', async () => {
+  const c = fakeClient({
+    'POST /api/v1/pins/generate': () => ({ status: 202, json: { job_id: 'job-9' } }),
+    'GET /api/v1/pins/status/job-9': () => ({ json: { status: 'processing' } }),
+  });
+  const r = await tool(c, 'generate_pins')({ url: 'https://www.amazon.com/dp/B0TEST', count: 5 });
+  assert.equal(r.isError, false);
+  assert.match(r.text, /job_id "job-9"/);
+  assert.match(r.text, /about a minute per pin/);
+  assert.match(r.text, /keep checking/);
+  assert.match(r.text, /saved as drafts/);
+  assert.ok(!/2 minutes/.test(r.text));
+  const again = await tool(c, 'check_pins')({ job_id: 'job-9' });
+  assert.match(again.text, /keep checking/);
+});
