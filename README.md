@@ -4,8 +4,13 @@ Turn any product or blog link into Pinterest pins, then schedule them to your bo
 Claude Desktop, Claude Code, Cursor, VS Code or any app that can run a local Model Context Protocol (MCP) server.
 
 > **Where it works:** this server runs on your own computer, so it needs an app that can start local
-> MCP servers (the ones listed below). It does **not** work in ChatGPT or in Claude on the web or phone
-> yet: those only connect to servers hosted online, and a hosted URL2Pin server is not available yet.
+> MCP servers (the ones listed below).
+>
+> **Claude on the web, desktop or phone:** use the hosted connector instead. It is listed in Claude's
+> connector directory: [claude.ai/directory/connectors/url2pin](https://claude.ai/directory/connectors/url2pin).
+> Press Connect, sign in to URL2Pin and allow it. No API key or Node.js needed. The hosted connector
+> picks boards, schedules, reviews and cancels pins. You make the pins in URL2Pin, and they appear in
+> Claude as drafts. Other assistants that accept an online MCP address can use `https://mcp.url2pin.com/mcp`.
 
 > "Make 4 pins for https://www.amazon.com/dp/B0... and schedule them to my Kitchen board, one a day from tomorrow at 6pm."
 
