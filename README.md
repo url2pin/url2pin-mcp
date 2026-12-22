@@ -1,5 +1,7 @@
 # URL2Pin MCP server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-url2pin-url2pin-mcp-9a2c1331/badge.svg)](https://www.tensorblock.co/mcp/servers/github-url2pin-url2pin-mcp-9a2c1331)
+
 Turn any product or blog link into Pinterest pins, then schedule them to your boards, from
 Claude Desktop, Claude Code, Cursor, VS Code or any app that can run a local Model Context Protocol (MCP) server.
 
